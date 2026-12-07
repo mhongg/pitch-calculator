@@ -5,60 +5,85 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pitch Calculator</title>
 <style>
+/* THEME: colours are CSS variables (light by default). Padding keeps content clear of phone notches (safe-area). */
 :root{--bg:#f6f7f9;--card:#fff;--text:#16181d;--muted:#6b7280;--accent:#2563eb;--accent-t:#fff;--line:#e3e6ea;--ok:#0f766e;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+/* Dark theme: follows the phone setting unless the page forces light. */
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1115;--card:#1a1d24;--text:#eef0f3;--muted:#9aa3af;--accent:#60a5fa;--accent-t:#0b1220;--line:#2a2f39;--ok:#5eead4}}
+/* Same dark colours when the theme is forced to dark. */
 :root[data-theme="dark"]{--bg:#0f1115;--card:#1a1d24;--text:#eef0f3;--muted:#9aa3af;--accent:#60a5fa;--accent-t:#0b1220;--line:#2a2f39;--ok:#5eead4}
+/* BASE LAYOUT: one centred column (max 560px) sized for phones. */
 *{box-sizing:border-box}
 html{color-scheme:light dark;scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
 main{max-width:560px;margin:0 auto;padding:16px}
 h1{font-size:1.4rem;margin:8px 0 4px}
 p.s{color:var(--muted);margin:0 0 14px;font-size:.92rem}
+/* COMPONENTS: cards, buttons (.p = primary), small labels, result numbers, notes. */
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
 textarea{width:100%;min-height:150px;border:0;outline:0;resize:vertical;background:transparent;color:var(--text);font:17px/1.6 ui-monospace,Menlo,Consolas,monospace}
 .btns{display:flex;gap:8px}
 button{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 1rem inherit;font-family:inherit}
 button.p{background:var(--accent);color:var(--accent-t);border-color:var(--accent)}
 button:active{opacity:.7}
+/* One row of results in the list under the figure. */
 .row{padding:10px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
 .lbl{color:var(--muted);font-size:.8rem}
 .out{font:600 1.1rem ui-monospace,Menlo,Consolas,monospace;color:var(--ok);word-break:break-word}
 .note{color:var(--muted);font-size:.85rem}
+/* Blinking typing cursor drawn inside the SVG. */
 .caret{animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
 </style>
 </head>
 <body>
 <main>
+<!-- TITLE + one-line usage hint -->
 <h1>Pitch Calculator</h1>
-<p class="s">Tap the image and type. Space = next number in the column, Enter = next column to the left.</p>
+<p class="s">Tap the image and type. Every number has two digits and moves on by itself (write 08, not 8). Enter = next column to the left.</p>
 
+<!-- FIGURE CARD: the propeller image with the numbers drawn on it. The invisible <textarea id="in"> laid over the image is the real input: tapping the image focuses it and drawInput() redraws everything typed into the SVG. -->
 <div class="card" id="figcard" style="display:block;background:#fff;color:#111"><div style="position:relative"><textarea id="in" inputmode="numeric" aria-label="Type numbers" enterkeyhint="next" autocomplete="off" autocapitalize="off" spellcheck="false" style="position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;resize:none;border:0;padding:0;margin:0;font-size:16px;z-index:2;-webkit-tap-highlight-color:transparent"></textarea>
+<!-- viewBox crops to the 6 columns (x 790-1774); "Show full object" widens it to the whole shape. -->
 <svg id="fig" viewBox="790 0 984 1160" width="100%" role="img" aria-label="Object with calculated numbers in each column" style="display:block;max-width:100%;height:auto">
+<!-- Object outline from extracted_object.svg. Drawn with the even-odd rule, so the 6 stripes between the black lines are the columns. -->
 <path d="M 1772,265 L 1769,227 L 1764,196 L 1755,161 L 1748,141 L 1737,117 L 1722,93 L 1710,78 L 1691,59 L 1661,38 L 1638,27 L 1611,18 L 1586,13 L 1567,11 L 1517,11 L 1470,18 L 1416,33 L 1361,52 L 1199,113 L 1129,136 L 1022,167 L 899,198 L 804,218 L 719,232 L 654,240 L 571,246 L 486,246 L 413,241 L 331,230 L 317,211 L 295,189 L 274,174 L 255,164 L 226,154 L 204,150 L 172,149 L 148,152 L 117,161 L 87,176 L 68,190 L 45,214 L 31,235 L 24,249 L 16,271 L 11,295 L 10,328 L 17,363 L 30,393 L 39,407 L 53,424 L 75,443 L 101,458 L 123,466 L 155,472 L 184,472 L 205,469 L 227,463 L 242,457 L 272,441 L 314,489 L 369,548 L 413,592 L 468,642 L 517,682 L 573,723 L 623,755 L 679,786 L 728,809 L 779,829 L 826,844 L 895,861 L 939,869 L 998,876 L 1058,879 L 1108,879 L 1169,875 L 1246,864 L 1313,849 L 1375,830 L 1440,804 L 1497,774 L 1553,737 L 1593,704 L 1624,673 L 1644,650 L 1667,620 L 1696,574 L 1721,522 L 1735,485 L 1746,450 L 1760,390 L 1770,321 L 1772,294 Z M 1045,170 L 1048,175 L 1061,223 L 1071,276 L 1078,347 L 1079,406 L 1074,475 L 1062,554 L 1048,614 L 1027,683 L 1011,725 L 988,777 L 962,826 L 941,859 L 883,848 L 812,829 L 812,825 L 825,806 L 848,766 L 870,722 L 892,670 L 918,590 L 930,540 L 937,503 L 943,461 L 947,417 L 947,352 L 944,313 L 939,278 L 932,243 L 921,203 Z M 54,219 L 71,201 L 82,192 L 97,182 L 113,174 L 146,163 L 179,159 L 201,160 L 228,165 L 243,170 L 266,181 L 290,198 L 308,216 L 318,229 L 322,237 L 327,240 L 394,249 L 447,254 L 484,256 L 570,256 L 665,249 L 727,241 L 793,230 L 910,205 L 919,232 L 928,272 L 934,314 L 937,353 L 936,431 L 926,508 L 918,548 L 907,592 L 895,632 L 882,668 L 864,711 L 845,750 L 824,788 L 800,825 L 755,809 L 715,792 L 680,775 L 615,738 L 546,691 L 497,653 L 427,591 L 346,509 L 275,429 L 270,429 L 248,443 L 218,455 L 190,461 L 161,462 L 137,459 L 111,451 L 91,441 L 70,426 L 52,407 L 38,386 L 26,358 L 20,328 L 20,303 L 26,272 L 39,241 Z M 169,235 L 154,238 L 137,246 L 123,257 L 111,273 L 104,289 L 101,305 L 101,315 L 105,335 L 110,346 L 116,355 L 129,368 L 138,374 L 152,380 L 167,383 L 181,383 L 196,380 L 212,373 L 222,366 L 233,355 L 238,348 L 247,327 L 249,318 L 249,298 L 244,280 L 239,270 L 229,257 L 220,249 L 198,238 L 184,235 Z M 169,245 L 183,245 L 193,247 L 207,253 L 216,259 L 231,276 L 238,292 L 240,304 L 239,320 L 233,337 L 224,350 L 206,365 L 195,370 L 181,373 L 166,373 L 148,368 L 135,360 L 121,345 L 115,333 L 111,318 L 111,303 L 113,293 L 124,271 L 136,259 L 153,249 Z M 1175,131 L 1190,175 L 1204,235 L 1214,302 L 1219,373 L 1218,443 L 1210,526 L 1194,610 L 1177,672 L 1162,716 L 1140,771 L 1108,838 L 1090,869 L 1010,867 L 955,861 L 954,859 L 971,831 L 1000,775 L 1029,707 L 1046,658 L 1059,612 L 1070,565 L 1078,521 L 1088,431 L 1088,346 L 1085,307 L 1078,257 L 1071,223 L 1056,168 L 1058,166 L 1092,157 Z M 1300,86 L 1305,95 L 1321,139 L 1340,210 L 1354,295 L 1359,360 L 1359,428 L 1354,496 L 1347,547 L 1339,591 L 1323,659 L 1311,700 L 1287,769 L 1268,814 L 1248,853 L 1186,863 L 1104,869 L 1103,867 L 1131,815 L 1156,759 L 1172,718 L 1188,671 L 1207,599 L 1216,554 L 1224,495 L 1229,412 L 1228,351 L 1224,301 L 1215,240 L 1208,206 L 1199,171 L 1185,128 L 1187,126 L 1230,112 Z M 1430,39 L 1451,90 L 1469,151 L 1485,231 L 1494,307 L 1497,356 L 1496,456 L 1489,533 L 1475,619 L 1461,680 L 1449,722 L 1435,764 L 1421,800 L 1417,803 L 1390,814 L 1353,827 L 1308,840 L 1263,850 L 1262,848 L 1280,812 L 1304,752 L 1322,699 L 1333,661 L 1348,598 L 1356,554 L 1364,496 L 1368,447 L 1369,365 L 1366,314 L 1360,265 L 1350,209 L 1339,165 L 1323,115 L 1310,83 L 1371,59 Z M 1578,23 L 1596,25 L 1631,35 L 1656,47 L 1673,58 L 1689,71 L 1707,90 L 1716,102 L 1736,138 L 1748,172 L 1758,220 L 1762,272 L 1760,320 L 1752,379 L 1739,438 L 1720,497 L 1705,533 L 1687,569 L 1669,599 L 1651,625 L 1631,650 L 1598,685 L 1597,683 L 1608,642 L 1620,584 L 1632,506 L 1638,444 L 1640,406 L 1640,328 L 1633,242 L 1618,154 L 1606,106 L 1592,62 L 1577,25 Z M 1562,21 L 1566,23 L 1579,55 L 1592,93 L 1601,125 L 1616,195 L 1626,268 L 1630,326 L 1630,412 L 1626,471 L 1617,543 L 1603,619 L 1583,699 L 1556,722 L 1509,755 L 1471,777 L 1435,794 L 1434,793 L 1446,763 L 1466,700 L 1478,653 L 1488,604 L 1501,514 L 1507,430 L 1507,362 L 1505,320 L 1499,259 L 1493,219 L 1475,135 L 1461,89 L 1441,37 L 1455,32 L 1500,23 L 1522,21 Z" fill="#000" fill-rule="evenodd"/>
+<!-- All dynamic drawing (numbers, chips, cursor, averages, oval) is written into this group by JavaScript. -->
 <g id="figtxt" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" fill="#111"></g>
 </svg></div>
+<!-- View switch (Input/Results) and zoom (columns/full object). -->
 <div class="btns" style="margin-top:8px"><button id="view" style="min-height:40px;background:#f1f3f5;color:#111;border-color:#d5d9de">Show results</button><button id="zoom" style="min-height:40px;background:#f1f3f5;color:#111;border-color:#d5d9de">Show full object</button></div>
+<!-- Suggest +100: chooses the extra +100s that give the smoothest result surface. -->
+<div class="btns" style="margin-top:8px"><button id="sug" style="min-height:44px;background:#0d9488;color:#fff;border-color:#0d9488">Suggest +100</button><button id="live" style="min-height:44px">Live: on</button></div>
+<!-- AVERAGE MODE toggle: equal weight per step (original) or weighted by angle (total rise / total angle). -->
+<div class="btns" style="margin-top:8px"><button id="wavg" style="min-height:44px" aria-pressed="false">Average: equal steps</button></div>
 <div class="note" id="fignote" style="color:#555"></div>
 </div>
+<!-- CLEAR / CALCULATE bar. -->
 <div class="btns" style="margin-top:12px"><button id="clr">Clear</button><button id="go" class="p">Calculate</button></div>
+<!-- UNDO CLEAR: appears after Clear (if there was input) and disappears once you type again. -->
+<div id="undorow" class="btns" style="margin-top:8px;display:none"><button id="undo" style="min-height:44px">Undo clear</button></div>
+<!-- RESULTS LIST: one card per typed row, written by calc(). -->
 <div id="res" style="margin-top:14px"></div>
+<!-- RULES card: short statement of the calculation steps. -->
 <div class="card">
 <div style="font-weight:700;margin-bottom:6px">Rules</div>
 <ol class="note" style="margin:0;padding-left:20px">
-<li><b>Step 1 – Differences.</b> For each neighbouring pair (a, b) in a row: if a &lt; b, result = a + 100 − b; otherwise result = a − b. A row of N numbers gives N−1 results.</li>
-<li><b>Step 2 – First-number check.</b> Compare the first result with the average of the other results in the same row. Try keeping it, ×3/2 and ×3, and use whichever is closest to that average (keep it on a tie). A row with only one result is not adjusted.</li>
-<li><b>Step 3 – Row average.</b> Average all results in the row, using the adjusted first number.</li>
+<li><b>Step 1 – Differences.</b> For each neighbouring pair (a, b) in a row: if a &lt; b, result = a + 100 − b; otherwise result = a − b. A row of N numbers gives N−1 results. While typing, a small chip between two numbers shows how many hundreds are added (+0, +100 or +200); tap it to add one extra 100. The page never takes 100 off, because a negative step is impossible. The Suggest button tries every combination of extra +100s and keeps the one whose results fit one smooth surface across all columns best (it needs at least 3 rows).</li>
+<li><b>Step 2 – First-number check.</b> Compare the first result with the average of the other results in the same row. Try keeping it, ×3/2 and ×3, and use whichever is closest to that average (keep it on a tie). A row with only one result is not adjusted. In the Results view you can tap a first number to override this: ×1, then ×1.5, then ×3, then back to automatic.</li>
+<li><b>Step 3 – Row average.</b> Average all results in the row, using the adjusted first number. With <b>Average: by angle</b> on, each result is weighted by the angle it covers instead: 3 × (sum of the raw results) ÷ (total number of 5° units in the row).</li>
 <li><b>Step 4 – Conversion.</b> Multiply each row average by 24/25.4, then take the average of those converted values across all rows.</li>
 <li><b>Step 5 – Figure.</b> Row 1 goes in the rightmost column, row 2 in the next one to the left, and so on. Each column lists that row’s Step 1 results; the converted average (Step 4) sits just below the column, outside the object. The overall average of those converted values is circled with an oval underneath them.</li>
 </ol>
 </div>
+<!-- REMINDER card: open decision about exempting the last rows from the first-number check. -->
 <div class="card" style="border-left:4px solid var(--accent)">
 <div style="font-weight:700;margin-bottom:4px">To revisit</div>
 <div class="note">The last rows may need to be exempt from the first-number check (Step 2). Decide which rows, then update the rule.</div>
 </div>
+<!-- Empty placeholder, kept so older code can clear it safely. The overall average is shown in the results list and in the oval on the figure. -->
 <div id="total"></div>
+<!-- SAMPLE 1: simple example rows with a button that loads them. -->
 <div class="card">
 <div style="font-weight:700;margin-bottom:6px">Sample input</div>
 <pre id="sample" style="margin:0 0 10px;font:16px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto">19 90 10
@@ -67,22 +92,80 @@ button:active{opacity:.7}
 16 63 86 10
 34 62 87 10
 39 73 98 10</pre>
-<button class="p" style="width:100%" onclick="inp.value=document.getElementById('sample').textContent.trim();calc();window.scrollTo(0,0)">Use sample input</button>
+<button class="p" style="width:100%" onclick="po={};ov={};conf={};sugMsg='';inp.value=document.getElementById('sample').textContent.trim();calc();liveSuggest();window.scrollTo(0,0)">Use sample input</button>
 </div>
+<!-- SAMPLE 2: real propeller readings for testing the +100 suggestion. -->
+<div class="card">
+<div style="font-weight:700;margin-bottom:6px">Sample input 2: test the +100 suggestion</div>
+<div class="note" style="margin-bottom:6px">Propeller readings where 70 and 66 need an extra +100. Suggest should pick 70→69 and 66→61.</div>
+<pre id="sample2" style="margin:0 0 10px;font:16px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto">08 70 69
+66 61 73
+19 85 92 08
+85 23 37 51
+46 63 82 96
+89 11 35 51</pre>
+<div class="btns"><button onclick="po={};ov={};conf={};sugMsg='';inp.value=document.getElementById('sample2').textContent.trim();calc();liveSuggest();window.scrollTo(0,0)">Use sample</button><button class="p" onclick="po={};ov={};conf={};sugMsg='';inp.value=document.getElementById('sample2').textContent.trim();calc();suggest();window.scrollTo(0,0)">Use sample + Suggest</button></div>
+</div>
+<!-- SAMPLE 3: sample 2 with one reading changed, to show an uncertain +100 (dashed red chip) and a multiplier close call (tag with "?"). -->
+<div class="card">
+<div style="font-weight:700;margin-bottom:6px">Sample input 3: close call and uncertain +100</div>
+<div class="note" style="margin-bottom:6px">Same as sample 2, but the last reading of row 3 is 29 instead of 08. Press <b>Use sample + Suggest</b>, then look for:<br>1. In <b>Show input</b>: a red dashed chip with a &ldquo;?&rdquo; between 08 and 70 (the page is only about 86% sure), next to the confident teal chips on 70&rarr;69 and 66&rarr;61.<br>2. In <b>Show results</b>: the first number of row 3 (34) is tagged &times;3? with a dashed box, because &times;1.5 is almost as good. The list names it as a close call.</div>
+<pre id="sample3" style="margin:0 0 10px;font:16px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto">08 70 69
+66 61 73
+19 85 92 29
+85 23 37 51
+46 63 82 96
+89 11 35 51</pre>
+<div class="btns"><button onclick="po={};ov={};conf={};sugMsg='';inp.value=document.getElementById('sample3').textContent.trim();calc();liveSuggest();window.scrollTo(0,0)">Use sample</button><button class="p" onclick="po={};ov={};conf={};sugMsg='';inp.value=document.getElementById('sample3').textContent.trim();calc();suggest();window.scrollTo(0,0)">Use sample + Suggest</button></div>
+</div>
+<!-- DOCUMENTATION (collapsed): what the page does and why, for future reference. -->
+<details class="card" id="docs">
+<summary style="font-weight:700;cursor:pointer">Documentation (for future reference)</summary>
+<div class="note" style="margin-top:8px;line-height:1.5">
+<p><b>Purpose.</b> Pitch Calculator turns pitchometer readings of a marine propeller into a pitch value per column of the blade figure. Readings are in millimetres but only the last two digits are kept (436 mm is typed as 36).</p>
+<p><b>Input.</b> Tap the image and type. Each number has two digits (write 08, not 8) and the cursor moves to the next number by itself. Enter starts the next row, which goes into the next column to the left (row 1 is the rightmost column; 6 columns fit). Only digits are accepted. Clear keeps a copy of what you had; an Undo clear button appears under the bar (with your +100 and multiplier changes) until you start typing again. Tap a number to place the cursor there; Backspace deletes digit by digit.</p>
+<p><b>Step 1: differences.</b> For each neighbouring pair (a, b): if a &lt; b the result is a + 100 − b, otherwise a − b. N numbers give N−1 results. Because the readings drop the hundreds, a step can really be 100 larger. A chip between two numbers shows how many hundreds are added (+0, +100, +200); tapping it adds one extra 100. The page never takes 100 off, because a negative step is impossible. Chip colours: grey = automatic, purple = added by hand, teal = suggested.</p>
+<p><b>Step 2: first-number check.</b> The first result of a row is compared with the average of the other results. It is kept (×1) or multiplied by 1.5 or 3, whichever lands closest to that average (ties keep ×1). The first step of a row is often measured in 10° or 5° instead of 15°, which is why its result is multiplied by 1.5 or 3; this is not written in the readings, so the page infers it. If the runner-up multiplier is within 4 units of the winner, the tag shows a “?” (dashed box) and the list names the runner-up, so you can check it. Rows with one result are not adjusted. In the Results view, tap a first number to override: ×1, ×1.5, ×3, then back to automatic. Yellow box = automatic, purple box = set by hand. Overrides reset when the row’s numbers change.</p>
+<p><b>Step 3: row average</b> of the results, using the adjusted first number. The <b>Average</b> button switches between two methods. <i>Equal steps</i> (default, the original): plain mean of the adjusted results, so a 5° first step counts as much as a 15° step. <i>By angle</i>: 3 × (sum of raw results) ÷ U, where U counts the row's 5° units (15° step = 3, 10° = 2, 5° = 1). This is total rise ÷ total angle, and it gives a short first step less influence, so a ±1 mm reading error in it is no longer tripled. Example 29, 80 with a 5° first step: equal steps (87 + 80)/2 = 83.5; by angle 3 × 109 / 4 = 81.75. Both give the same answer when the first step is 15°. Each row card also shows the other method's value for comparison.</p>
+<p><b>Step 4: conversion.</b> Each row average × 24/25.4 is the value shown under its column. The overall average of those values is circled under the figure. The constant is FACTOR in the code. (24/25.4 was used; 24/5.4 was typed once and treated as a typo.)</p>
+<p><b>Suggest +100.</b> Tries every combination of extra +100s (up to about 260,000) and fits one smooth surface (quadratic in column and result position) through all results, because a proper propeller should not have sudden changes in slope. The combination that fits best is applied as teal chips. Each pair also gets a confidence: every combination is weighted by how well it fits (weight = exp(−misfit / 2σ²), with σ² taken from the fit but at least 16), and the weights of the combinations that agree with the suggestion are added up per pair. Chips under 97% sure get an amber outline; under 90% a red dashed outline and a “?”, and the note lists the least sure pairs. The note also warns when the runner-up scores within 1.5× of the best. In simulated blades the confidences were roughly calibrated (about 95–100% right in the bins at or above 90%), but the simulation used an assumed model. The Suggest button needs at least 3 rows, recomputes from scratch and clears chips you set by hand. Live mode (the Live button, on by default) reruns the search about 0.2 s after you stop typing, from 4 rows, so the chips and results update as you type; a last number with only one digit is ignored until it is finished. Chips you set by hand stay fixed while it runs: tap a grey chip once for purple +100 (added by you), tap a teal chip once for purple +0 (locked as no extra), and tap a purple chip to release it. It only suggests. On sample 2 it picks 70→69 and 66→61 with a 4× margin. Tried and dropped: (a) a second check on the slope change of each result position over three neighbouring columns, which was never more accurate than the surface and only gave false alarms as a warning; (b) smoothness of column averages, which cannot tell which pair of a row needs the extra 100; (c) neighbour-only differences (flatness), which were least accurate; (d) deciding the ×1.5 / ×3 together with the +100s, which was much worse because the multiplier and an extra 100 can imitate each other. These tests used simulated blades with an assumed model, so treat them as a guide.</p>
+<p><b>Views.</b> Input view shows what you typed (dark grey) with the chips. Results view shows the results (blue), multiplier tags, the converted averages under each column and the circled overall average. Buttons switch views and zoom between the 6 columns and the full object. Data stays in the page only; nothing is saved.</p>
+<p><b>Samples.</b> Sample 1: simple rows. Sample 2: real propeller readings that need two extra +100s (70→69 and 66→61). Sample 3: sample 2 with one reading changed (row 3 ends in 29, not 08) to show an uncertain +100 (red dashed chip with “?”) and a multiplier close call (tag ×3?).</p>
+<p><b>To revisit.</b> (1) The last rows may need to be exempt from the first-number check in Step 2. (2) The meaning of the ×1.5 / ×3 correction and of the 24/25.4 factor is assumed, not confirmed. (3) The smoothness weights were tuned only on sample 2.</p>
+</div>
+</details>
 </main>
+<!-- SCRIPT: all page logic, in order: helpers, column geometry, results drawing, input drawing, typing handlers, Suggest, calc, buttons. -->
 <script>
+// =====================================================================
+// PAGE LOGIC OVERVIEW
+// One figure, two views: INPUT view (drawInput) shows what is typed; RESULTS view (calc -> draw) shows the computed numbers.
+// State: inp.value = the typed text (single source of truth); po = extra +100 per pair; ov = x1/x1.5/x3 overrides per row;
+//        mode = current view; sugMsg = note left by the Suggest button. Nothing is saved: a reload starts fresh.
+// Row 1 always goes in the rightmost column: row r uses COLS[5-r].
+// =====================================================================
+// Core elements: inp = hidden textarea holding the typed rows; res = results list.
 var inp=document.getElementById('in'),res=document.getElementById('res');
+// Number formatters: fmt trims float noise, fmt4 = 4 decimals (list), f2 = 2 decimals (figure).
 function fmt(n){return String(Math.round(n*1e9)/1e9)}
 function fmt4(n){return (Math.round(n*1e4)/1e4).toFixed(4)}
+// FACTOR turns each row average into the pitch value under a column (24/25.4).
+// COLS = geometry of the 6 columns measured from the SVG: lo/hi = vertical range for numbers, xb/yo = where the label under the column goes,
+// P = samples [y, centreX, width] of the curved stripe so text can be centred inside it. 'full' = zoom state.
 var FACTOR=24/25.4,COLS=[{"lo":245,"hi":764,"xb":893.9,"yo":860.7,"P":[[195,1002.2,102.4],[220,992.9,134.5],[245,998.8,132.8],[270,1003.6,132.5],[295,1007.2,131.4],[320,1009.9,130.8],[345,1012.1,131.3],[370,1012.7,131.4],[395,1012.9,131.8],[420,1012.4,131.3],[445,1010.3,131.7],[470,1008.0,132.6],[495,1004.6,132.8],[520,1000.5,133.4],[545,996.1,134.6],[570,990.5,135.5],[595,984.4,136.1],[620,977.2,137.9],[645,969.3,138.4],[670,961.5,139.0],[695,951.9,141.0],[720,941.9,142.1],[745,930.3,143.7],[770,918.4,145.4],[795,904.9,147.1],[820,890.3,149.8]],"lx":876.5,"ly":906.4},{"lo":206,"hi":774,"xb":1044.7,"yo":878.3,"P":[[156,1139.4,88.3],[181,1125.5,131.9],[206,1131.8,130.9],[231,1137.9,130.4],[256,1142.5,129.3],[281,1146.1,129.5],[306,1149.6,129.4],[331,1151.4,129.2],[356,1152.9,129.8],[381,1153.4,130.9],[406,1153.3,130.5],[431,1153.1,130.2],[456,1151.0,131.5],[481,1148.4,131.9],[506,1145.8,132.3],[531,1142.6,132.9],[556,1138.0,132.6],[581,1132.9,133.3],[606,1127.6,134.4],[631,1120.9,134.6],[656,1114.0,134.8],[681,1106.0,135.9],[706,1097.4,136.1],[731,1087.4,137.2],[756,1077.1,137.9],[781,1066.1,138.3],[806,1053.6,139.3],[831,1041.2,140.3]],"lx":1022.0,"ly":927.2},{"lo":161,"hi":774,"xb":1194.5,"yo":871.4,"P":[[111,1271.8,78.1],[136,1253.8,132.3],[161,1261.3,131.1],[186,1268.2,130.7],[211,1274.6,131.1],[236,1279.2,130.1],[261,1283.2,130.3],[286,1287.2,130.7],[311,1290.0,130.4],[336,1292.0,130.4],[361,1293.6,130.8],[386,1293.8,130.4],[411,1294.0,130.0],[436,1293.0,130.9],[461,1291.3,130.5],[486,1289.6,130.2],[511,1286.9,130.1],[536,1283.5,130.1],[561,1279.5,129.9],[586,1274.8,130.3],[611,1269.1,130.5],[636,1262.8,131.2],[661,1256.5,131.8],[686,1249.0,132.2],[711,1240.8,132.8],[736,1231.7,133.5],[761,1222.4,134.7],[786,1211.9,135.9],[811,1201.0,136.5],[836,1188.2,137.0]],"lx":1175.5,"ly":924.1},{"lo":114,"hi":755,"xb":1347.4,"yo":838.4,"P":[[64,1399.3,82.0],[89,1381.5,138.2],[114,1390.3,135.5],[139,1398.1,134.8],[164,1405.1,132.9],[189,1410.8,131.6],[214,1416.2,130.7],[239,1420.7,130.6],[264,1424.4,129.1],[289,1427.4,128.9],[314,1430.2,128.4],[339,1431.7,128.5],[364,1432.9,128.0],[389,1432.7,128.0],[414,1432.4,128.0],[439,1432.1,128.1],[464,1430.9,128.7],[489,1428.8,128.4],[514,1426.1,129.2],[539,1423.0,130.0],[564,1419.1,129.8],[589,1414.8,130.2],[614,1410.0,131.6],[639,1404.3,132.2],[664,1398.4,132.5],[689,1391.7,133.5],[714,1384.1,134.4],[739,1375.9,134.9],[764,1367.1,135.8],[789,1357.2,136.1],[814,1334.5,111.0]],"lx":1341.5,"ly":890.3},{"lo":71,"hi":639,"xb":1484.0,"yo":780.8,"P":[[46,1509.9,130.9],[71,1519.3,130.4],[96,1528.0,129.7],[121,1535.3,129.1],[146,1541.4,128.1],[171,1546.8,128.1],[196,1552.1,128.1],[221,1556.4,126.3],[246,1560.0,125.9],[271,1563.2,126.0],[296,1565.3,125.3],[321,1567.4,124.6],[346,1568.1,123.8],[371,1568.5,123.0],[396,1568.5,123.0],[421,1568.2,122.4],[446,1566.8,121.8],[471,1565.0,121.9],[496,1562.6,120.6],[521,1559.9,119.8],[546,1556.4,120.1],[571,1552.3,119.1],[596,1548.2,118.1],[621,1543.5,118.0],[646,1537.8,116.8],[671,1531.7,116.6],[696,1525.4,116.7],[721,1508.3,97.8],[746,1486.6,70.4]],"lx":1508.5,"ly":826.4},{"lo":53,"hi":515,"xb":1623.7,"yo":673.3,"P":[[48,1621.9,71.2],[73,1643.2,95.4],[98,1658.2,109.5],[123,1669.0,117.4],[148,1678.0,123.0],[173,1684.7,127.0],[198,1689.5,127.9],[223,1694.0,128.5],[248,1696.8,126.7],[273,1698.7,126.4],[298,1699.2,123.4],[323,1699.6,120.0],[348,1698.1,116.2],[373,1696.4,112.8],[398,1693.9,107.8],[423,1690.7,103.2],[448,1686.7,98.2],[473,1681.5,92.5],[498,1676.2,86.8],[523,1669.3,79.8],[548,1661.5,72.0],[573,1653.1,62.9],[598,1643.4,52.5],[623,1632.2,40.5],[648,1619.5,26.2]],"lx":1677.0,"ly":706.3}],full=false;
 function f2(n){return String(Math.round(n*100)/100)}
+// at(P,y): centre x and width of a column at height y (linear interpolation of the P samples).
 function at(P,y){
   var i=0;while(i<P.length-2&&P[i+1][0]<y)i++;
   var p=P[i],q=P[i+1],t=Math.max(0,Math.min(1,(y-p[0])/(q[0]-p[0])));
   return [p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t];
 }
+// ov = manual multiplier overrides {rowIndex:{f,sig}}; fhits = tap targets for first numbers (Results view).
+var ov={},fhits=[];
+// draw(): RESULTS view. rd[row] = {v: results, f: multiplier, c: converted average, pl: +100 info, ...}.
+// Writes the numbers (blue), multiplier tags/boxes, +100 badges, the averages under each column and the circled overall average (tot).
 function draw(rd,tot){
-  var card=document.getElementById('figcard'),g=document.getElementById('figtxt'),h='';
+  var card=document.getElementById('figcard'),g=document.getElementById('figtxt'),h='';fhits=[];
   card.style.display='block';
   for(var r=0;r<rd.length&&r<6;r++){
     var e=rd[r],c=COLS[5-r];if(!e)continue;
@@ -90,28 +173,49 @@ function draw(rd,tot){
     e.v.forEach(function(s,j){
       s=f2(Number(s));
       var y=c.lo+(c.hi-c.lo)*(j+0.5)/m,a=at(c.P,y),fs=Math.min(72,Math.floor(a[1]*0.8/(s.length*0.58)));
-      if(j==0&&e.f&&e.f!=1){var bw=s.length*fs*0.6+26,bh=fs*1.25;h+='<rect x="'+(a[0]-bw/2).toFixed(1)+'" y="'+(y-bh/2).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+bh.toFixed(1)+'" rx="14" fill="#fde68a" stroke="#d97706" stroke-width="4"/><text x="'+a[0].toFixed(1)+'" y="'+(y-bh/2-18).toFixed(1)+'" font-size="34" font-weight="800" fill="#b45309" text-anchor="middle" dominant-baseline="central">×'+e.f+'</text>';}
+      var ty=y+fs*0.625+26;
+      // First number of a row: tag with its multiplier (x1 grey; x1.5/x3 in a yellow box with the multiplied result; purple if set by hand).
+      if(j==0&&e.n>1){
+        var f=e.f,man=e.man,bw=s.length*fs*0.6+26,bh=fs*1.25,st=man?['#ddd6fe','#7c3aed','#5b21b6']:(f!=1?['#fde68a','#d97706','#b45309']:['none','none','#6b7280']),ty=y+bh/2+26;
+        fhits.push({x:a[0],y:y,r:r,sig:e.sig});
+        if(f!=1||man)h+='<rect x="'+(a[0]-bw/2).toFixed(1)+'" y="'+(y-bh/2).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+bh.toFixed(1)+'" rx="14" fill="'+st[0]+'" stroke="'+st[1]+'" stroke-width="4"'+(e.close?' stroke-dasharray="6 4"':'')+'/>';
+        h+='<text x="'+a[0].toFixed(1)+'" y="'+(y-bh/2-18).toFixed(1)+'" font-size="34" font-weight="800" fill="'+st[2]+'" text-anchor="middle" dominant-baseline="central">\u00d7'+f+(e.close?'?':'')+'</text>';
+        if(f!=1){h+='<text x="'+a[0].toFixed(1)+'" y="'+ty.toFixed(1)+'" font-size="38" font-weight="800" fill="'+st[2]+'" text-anchor="middle" dominant-baseline="central">= '+f2(e.a0)+'</text>';ty+=34}
+        if(man)h+='<text x="'+a[0].toFixed(1)+'" y="'+ty.toFixed(1)+'" font-size="24" font-weight="700" fill="'+st[2]+'" text-anchor="middle" dominant-baseline="central">edited</text>';
+      }
+      // Small badge when this result carries a hand-added or suggested extra +100.
+      var pj=e.pl&&e.pl[j];
+      if(pj&&pj.man)h+='<text x="'+a[0].toFixed(1)+'" y="'+(ty+(j==0&&e.n>1&&e.man?30:0)).toFixed(1)+'" font-size="28" font-weight="800" fill="'+(pj.sug?'#115e59':'#5b21b6')+'" text-anchor="middle" dominant-baseline="central">'+('+'+pj.hn*100)+'</text>';
       h+='<text x="'+a[0].toFixed(1)+'" y="'+y.toFixed(1)+'" font-size="'+fs+'" font-weight="600" fill="#1d4ed8" text-anchor="middle" dominant-baseline="central">'+s+'</text>';
     });
     h+='<text x="'+c.lx+'" y="'+c.ly+'" font-size="42" font-weight="700" fill="#1d4ed8" text-anchor="middle" dominant-baseline="central">'+(Math.round(e.c*100)/100).toFixed(2)+'</text>';
   }
   if(tot!=null){var tt=(Math.round(tot*100)/100).toFixed(2);h+='<ellipse cx="1259" cy="1060" rx="105" ry="78" fill="none" stroke="#1d4ed8" stroke-width="5"/><text x="1259" y="1060" font-size="46" font-weight="700" fill="#1d4ed8" text-anchor="middle" dominant-baseline="central">'+tt+'</text>';}
   g.innerHTML=h;setView('results');
-  document.getElementById('fignote').textContent=rd.length>6?'Only the first 6 rows fit the 6 columns; the rest are shown in the list below.':'';
+  document.getElementById('fignote').textContent=(sugMsg?sugMsg+' ':'')+(rd.length>6?'Only the first 6 rows fit the 6 columns; the rest are shown in the list below.':(rd.length?'Tap a first number to change its multiplier: ×1, ×1.5, ×3, then back to automatic.':''));
 }
+// Zoom button: crop to the 6 columns or show the full object.
 document.getElementById('zoom').onclick=function(){
   full=!full;
   document.getElementById('fig').setAttribute('viewBox',full?'0 0 1774 1160':'790 0 984 1160');
   this.textContent=full?'Zoom to columns':'Show full object';
 };
+// mode = which view is showing ('input' or 'results'); setView() also updates the toggle button label.
 var mode='input';
 function setView(m){mode=m;document.getElementById('view').textContent=m=='input'?'Show results':'Show input'}
+// conf = confidence per pair from Suggest {"row_pair":{c,sig}}: c = probability that the suggested value for that pair is right.
+// po = extra +100 per pair {"row_pair":{f:'add',sig,sug}}; sig = the pair's two numbers, so a change to them drops the override. chits = tap targets for chips.
+var po={},chits=[],conf={};
+// hits = tap targets for typed numbers (a tap puts the cursor at the end of the nearest number).
 var hits=[];
+// drawInput(): INPUT view. Parses the typed text into rows/tokens (keeping character offsets), draws the numbers evenly spread down each column
+// in dark grey, the +100 chips between numbers, the tint on the active column and the blinking cursor.
 function drawInput(){
   var val=inp.value,lines=val.split(/\n/),rows=[],rowAt=[],hasTok=[],h='',has=val.trim().length>0,foc=document.activeElement===inp,off=0;
   lines.forEach(function(l,i){var t=[],re=/\S+/g,m;while((m=re.exec(l)))t.push({s:m[0],a:off+m.index,b:off+m.index+m[0].length});rowAt[i]=rows.length;hasTok[i]=t.length>0;if(t.length)rows.push(t);off+=l.length+1});
   var last=lines[lines.length-1],cp=foc?inp.selectionStart:val.length,atEnd=cp>=val.length;
   var lineIdx=val.slice(0,cp).split('\n').length-1;
+  // Add an empty 'pending' slot where the next number will go (after a space or Enter) so the cursor has somewhere to sit.
   if(!has)rows=[[{s:'',a:0,b:0}]];
   else if(atEnd&&!last.trim())rows.push([{s:'',a:val.length,b:val.length}]);
   else if(atEnd&&/\s$/.test(last))rows[rows.length-1].push({s:'',a:val.length,b:val.length});
@@ -121,11 +225,11 @@ function drawInput(){
   var PL=ca.P.map(function(p){return (p[1]-p[2]/2).toFixed(1)+','+p[0]}),PR=ca.P.slice().reverse().map(function(p){return (p[1]+p[2]/2).toFixed(1)+','+p[0]});
   h+='<polygon points="'+PL.concat(PR).join(' ')+'" fill="#2563eb" fill-opacity="0.12"/>';
   if(!has&&!foc)h+='<text x="1259" y="420" font-size="64" font-weight="700" fill="#6b7280" text-anchor="middle">Tap here</text><text x="1259" y="500" font-size="64" font-weight="700" fill="#6b7280" text-anchor="middle">and type</text>';
-  hits=[];var ci=null;
+  hits=[];chits=[];var ci=null;
   for(var r=0;r<rows.length&&r<6;r++){
-    var c=COLS[5-r],v=rows[r],m=v.length;
+    var c=COLS[5-r],v=rows[r],m=v.length,ps=[];
     v.forEach(function(tk,j){
-      var s=tk.s,y=c.lo+(c.hi-c.lo)*(j+0.5)/m,a=at(c.P,y),fs=Math.min(64,Math.floor(a[1]*0.8/(Math.max(s.length,3)*0.58))),w=s.length*fs*0.6;
+      var s=tk.s,y=c.lo+(c.hi-c.lo)*(j+0.5)/m,a=at(c.P,y),fs=Math.min(64,Math.floor(a[1]*0.8/(Math.max(s.length,3)*0.58))),w=s.length*fs*0.6;ps[j]={x:a[0],y:y};
       if(s){h+='<text x="'+a[0].toFixed(1)+'" y="'+y.toFixed(1)+'" font-size="'+fs+'" font-weight="600" fill="#374151" text-anchor="middle" dominant-baseline="central">'+s.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</text>';hits.push({x:a[0],y:y,b:tk.b})}
       if(foc&&!ci){
         if(atEnd){if(r==rows.length-1&&j==m-1)ci={x:a[0]+w/2+8,y:y,fs:fs}}
@@ -133,69 +237,254 @@ function drawInput(){
         else if(tk.a>=cp)ci={x:a[0]-w/2-8,y:y,fs:fs};
       }
     });
+    // Chips between neighbouring numbers: show the hundreds added (+0/+100/+200); a tap adds one extra 100 (stored in po).
+    for(var q=0;q<m-1;q++){
+      var A=v[q].s,B=v[q+1].s;if(!A||!B||isNaN(Number(A))||isNaN(Number(B)))continue;
+      var ym=(ps[q].y+ps[q+1].y)/2,xm=at(c.P,ym)[0],key=r+'_'+q,sg=A+' '+B,mo=po[key];
+      if(mo&&mo.sig!==sg){delete po[key];mo=null}
+      var au=Number(A)<Number(B),hn=(au?1:0)+(mo&&mo.f=='add'?1:0),cs=mo?(mo.sug?['#ccfbf1','#0d9488','#115e59']:['#ddd6fe','#7c3aed','#5b21b6']):['#eef0f3','#c4c9d1','#4b5563'];
+      chits.push({x:xm,y:ym,key:key,sig:sg,auto:au});
+      var cf=conf[key];if(cf&&cf.sig!==sg)cf=null;
+      h+='<rect x="'+(xm-48).toFixed(1)+'" y="'+(ym-22).toFixed(1)+'" width="96" height="44" rx="22" fill="'+cs[0]+'" stroke="'+(cf&&cf.c<0.97?(cf.c<0.9?'#dc2626':'#d97706'):cs[1])+'" stroke-width="3"'+(cf&&cf.c<0.9?' stroke-dasharray="6 4"':'')+'/><text x="'+xm.toFixed(1)+'" y="'+ym.toFixed(1)+'" font-size="28" font-weight="700" fill="'+cs[2]+'" text-anchor="middle" dominant-baseline="central">'+'+'+(hn*100)+(cf&&cf.c<0.9?'?':'')+'</text>';
+    }
   }
+  // Draw the cursor last so it sits on top.
   if(ci)h+='<rect class="caret" x="'+ci.x.toFixed(1)+'" y="'+(ci.y-ci.fs*0.55).toFixed(1)+'" width="6" height="'+(ci.fs*1.1).toFixed(1)+'" rx="3" fill="#374151"/>';
   document.getElementById('figtxt').innerHTML=h;
-  document.getElementById('fignote').textContent=rows.length>6?'Only the first 6 rows fit the 6 columns.':'';
+  document.getElementById('fignote').textContent=(sugMsg?sugMsg+' ':'')+(rows.length>6?'Only the first 6 rows fit the 6 columns.':(chits.length?'Tap a chip between two numbers to add an extra 100 to that pair. Grey = automatic, teal = suggested, purple = set by you (tap again to release).':''));
   setView('input');
 }
+// cl()/clean(): keep only digits, one decimal point per number, spaces and newlines; collapse spaces; keep the cursor position.
 function cl(v){return v.replace(/[,;\t]/g,' ').replace(/[^0-9. \n]/g,'').replace(/ {2,}/g,' ').replace(/^ +/gm,'').replace(/\S+/g,function(t){var i=t.indexOf('.');return i<0?t:t.slice(0,i+1)+t.slice(i+1).replace(/\./g,'')})}
 function clean(){
   var v=inp.value,n=cl(v);
   if(n!==v){var p=Math.min(n.length,cl(v.slice(0,inp.selectionStart)).length);inp.value=n;try{inp.setSelectionRange(p,p)}catch(e){}}
 }
-inp.addEventListener('input',function(){clean();drawInput()});
+// TYPING HANDLER: filters input, adds a space automatically after a 2-digit number, and makes Backspace right after that space also remove the last digit.
+var prevVal='';
+inp.addEventListener('beforeinput',function(){prevVal=inp.value});
+inp.addEventListener('input',function(e){
+  sugMsg='';undoState=null;showUndo(false);
+  var it=e.inputType||'',pos=inp.selectionStart;
+  if(it=='deleteContentBackward'&&pos>0&&prevVal.charAt(pos)==' '&&/\d/.test(prevVal.charAt(pos-1))){
+    inp.value=inp.value.slice(0,pos-1)+inp.value.slice(pos);pos--;
+    try{inp.setSelectionRange(pos,pos)}catch(x){}
+  }
+  var ins=it?it.indexOf('insert')==0:inp.value.length>prevVal.length;
+  clean();
+  if(ins){
+    var v2=inp.value,p2=inp.selectionStart;
+    if(p2>=v2.length&&/(^|\s)\d{2}$/.test(v2)){inp.value=v2+' ';try{inp.setSelectionRange(v2.length+1,v2.length+1)}catch(x){}}
+  }
+  drawInput();
+  if(live){clearTimeout(liveT);liveT=setTimeout(liveSuggest,200)}
+});
+// TAPPING THE IMAGE: Results view -> cycle the first-number multiplier; Input view -> flip a chip, or move the cursor to the nearest number.
 inp.addEventListener('click',function(e){
-  if(mode!='input')return;
   var svg=document.getElementById('fig'),r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal,k=vb.width/r.width,
       x=vb.x+(e.clientX-r.left)*k,y=vb.y+(e.clientY-r.top)*k,best=null,bd=1e9;
+  if(mode!='input'){
+    fhits.forEach(function(t){var d=Math.hypot(t.x-x,t.y-y);if(d<bd){bd=d;best=t}});
+    if(best&&bd<130){
+      var cur=ov[best.r];
+      if(!cur)ov[best.r]={f:1,sig:best.sig};else if(cur.f==1)cur.f=1.5;else if(cur.f==1.5)cur.f=3;else delete ov[best.r];
+      calc();inp.blur();
+    }
+    return;
+  }
+  for(var c2=0;c2<chits.length;c2++){var t0=chits[c2];
+    if(Math.abs(t0.x-x)<70&&Math.abs(t0.y-y)<38){
+      delete conf[t0.key];
+      var mo0=po[t0.key];
+      if(!mo0)po[t0.key]={f:'add',sig:t0.sig};
+      else if(mo0.sug&&live)po[t0.key]={f:'none',sig:t0.sig};
+      else delete po[t0.key];
+      drawInput();if(live)liveSuggest();return;
+    }
+  }
   hits.forEach(function(t){var d=Math.hypot(t.x-x,t.y-y);if(d<bd){bd=d;best=t}});
   var p=(best&&bd<110)?best.b:inp.value.length;
   setTimeout(function(){try{inp.setSelectionRange(p,p)}catch(e){}drawInput()},30);
 });
+// Redraw when the cursor moves (taps, arrow keys) or focus changes, so the drawn cursor follows the real one.
 document.addEventListener('selectionchange',function(){if(document.activeElement===inp&&mode=='input')drawInput()});
 inp.addEventListener('focus',function(){document.getElementById('figcard').style.borderColor='#1d4ed8';if(mode=='input')drawInput()});
 inp.addEventListener('blur',function(){document.getElementById('figcard').style.borderColor='';if(mode=='input')drawInput()});
 drawInput();
+// ===== SUGGEST +100 =====
+// sugMsg = note shown under the image after Suggest (cleared when the user types or presses Clear).
+var sugMsg='';
+// rvals(nums,mask): the results of one row for a chosen set of extra +100s (one mask bit per pair), including the first-number x1/x1.5/x3 check.
+function rvals(n,mask){
+  var o=[],i;for(i=0;i<n.length-1;i++)o.push(n[i]-n[i+1]+100*((n[i]<n[i+1]?1:0)+mask[i]));
+  if(o.length>1){var m=0,f=1,b;for(i=1;i<o.length;i++)m+=o[i];m/=o.length-1;b=Math.abs(o[0]-m);
+    [1.5,3].forEach(function(c){var d=Math.abs(o[0]*c-m);if(d<b-1e-9){b=d;f=c}});o[0]*=f}
+  return o;
+}
+// projector(pts): matrix that returns the part of the results NOT explained by one smooth surface (quadratic in column and position).
+// A tiny ridge term keeps the matrix invertible when there are few points.
+function projector(pts){
+  var cs={},js={},N=pts.length,i,j,k;pts.forEach(function(p){cs[p[0]]=1;js[p[1]]=1});
+  var nc=Object.keys(cs).length,nj=Object.keys(js).length;
+  var A=pts.map(function(p){var c=p[0],jj=p[1],t=[1];if(nc>=2)t.push(c);if(nj>=2)t.push(jj);if(nc>=3)t.push(c*c);if(nc>=2&&nj>=2)t.push(c*jj);if(nj>=3)t.push(jj*jj);return t});
+  var q=A[0].length,M=[],I=[];
+  for(i=0;i<q;i++){M[i]=[];I[i]=[];for(j=0;j<q;j++){var s=0;for(k=0;k<N;k++)s+=A[k][i]*A[k][j];M[i][j]=s+(i==j?1e-8:0);I[i][j]=i==j?1:0}}
+  for(i=0;i<q;i++){
+    var pv=i;for(k=i+1;k<q;k++)if(Math.abs(M[k][i])>Math.abs(M[pv][i]))pv=k;
+    var tm=M[i];M[i]=M[pv];M[pv]=tm;tm=I[i];I[i]=I[pv];I[pv]=tm;
+    var d=M[i][i];for(j=0;j<q;j++){M[i][j]/=d;I[i][j]/=d}
+    for(k=0;k<q;k++)if(k!=i){var fc=M[k][i];if(fc){for(j=0;j<q;j++){M[k][j]-=fc*M[i][j];I[k][j]-=fc*I[i][j]}}}
+  }
+  var AI=A.map(function(r){var o=[];for(var a=0;a<q;a++){var sm=0;for(var b=0;b<q;b++)sm+=r[b]*I[b][a];o.push(sm)}return o});
+  var P=new Float64Array(N*N);
+  for(i=0;i<N;i++)for(j=0;j<N;j++){var sx=0;for(k=0;k<q;k++)sx+=AI[i][k]*A[j][k];P[i*N+j]=(i==j?1:0)-sx}
+  return P;
+}
+// runSuggest(): tries every combination of extra +100s (chips set by hand stay fixed), scores each by its misfit to one smooth surface (y'Py)
+// and applies the best as teal chips. Then gives every pair a confidence (see below) and warns if the runner-up scores within 1.5x of the best.
+// Live mode runs it ~0.2 s after typing stops (from 4 rows); the Suggest button runs it from 3 rows after clearing hand-set chips.
+// A second 'slope change per position' check was tried and removed: it never improved accuracy and only produced false alarms (see Documentation).
+var live=true,liveT=null;
+// wavg = average mode. false: plain mean of the adjusted results (each step counts the same). true: weighted by angle, i.e. 3 x (sum of raw results) / (total 5-degree units).
+var wavg=false;
+// runSuggest(isLive): the search. Chips set by hand (po entries without .sug) stay fixed: purple +100 = forced extra, purple +0 = forced none.
+function runSuggest(isLive){
+  var val=inp.value,R=[];
+  val.split(/\n/).forEach(function(l){l=l.trim();if(!l)return;var t=l.split(/[\s,;]+/).filter(Boolean);R.push({t:t,n:t.map(Number)})});
+  function say(m){sugMsg=m;if(mode=='results')calc();else drawInput()}
+  function dropSug(){Object.keys(po).forEach(function(k){if(po[k].sug)delete po[k]});conf={}}
+  // While typing, ignore a last number that has only one digit so far.
+  if(isLive&&R.length&&inp.selectionStart>=val.length&&!/\s$/.test(val)){var lr=R[R.length-1];if(lr.t[lr.t.length-1].length<2){lr.t.pop();lr.n.pop()}}
+  if(R.some(function(r){return r.n.some(isNaN)})){if(!isLive)say('Fix the invalid numbers first.');return}
+  var info=[];R.forEach(function(r,ri){if(r.n.length>=2)info.push({ri:ri,r:r,np:r.n.length-1})});
+  if(info.length<(isLive?4:3)){dropSug();say(isLive?'':'Suggest needs at least 3 rows with two or more numbers.');return}
+  if(info.some(function(x){return x.np>10})){dropSug();say('Too many combinations to search; use fewer or shorter rows.');return}
+  var total=1;
+  info.forEach(function(x){
+    x.fb=[];for(var i=0;i<x.np;i++){var e=po[x.ri+'_'+i];x.fb[i]=(e&&!e.sug&&e.sig==x.r.t[i]+' '+x.r.t[i+1])?(e.f=='add'?1:0):-1}
+    x.opts=[];x.ms=[];
+    for(var m=0;m<Math.pow(2,x.np);m++){var ok=true,mask=[];for(i=0;i<x.np;i++){mask.push((m>>i)&1);if(x.fb[i]>=0&&((m>>i)&1)!=x.fb[i])ok=false}if(!ok)continue;x.opts.push(rvals(x.r.n,mask));x.ms.push(m)}
+    total*=x.opts.length;
+  });
+  if(total>262144){dropSug();say('Too many combinations to search; use fewer or shorter rows.');return}
+  var pts=[];info.forEach(function(x){for(var j=0;j<x.np;j++)pts.push([x.ri,j])});
+  var N=pts.length,P=projector(pts);
+  var idx=info.map(function(){return 0}),y=new Float64Array(N),best=1e18,second=1e18,bi=null,costs=new Float64Array(total);
+  for(var cnt=0;cnt<total;cnt++){
+    var pos=0;for(var q=0;q<info.length;q++){var v=info[q].opts[idx[q]];for(var w=0;w<v.length;w++)y[pos++]=v[w]}
+    var cost=0;for(var a=0;a<N;a++){var sm=0,row=a*N;for(var b=0;b<N;b++)sm+=P[row+b]*y[b];cost+=sm*y[a]}
+    if(cost<0)cost=0;
+    costs[cnt]=cost;
+    if(cost<best-1e-9){second=best;best=cost;bi=idx.slice()}else if(cost<second)second=cost;
+    for(var z=0;z<idx.length;z++){idx[z]++;if(idx[z]<info[z].opts.length)break;idx[z]=0}
+  }
+  // CONFIDENCE PER PAIR: weight every combination by how well it fits, w = exp(-(misfit-best)/(2*var)), then add up the weights of the
+  // combinations that agree with the suggestion on each pair. var comes from the fit itself but is never below 16 (4 mm squared).
+  var vr=Math.max(best/Math.max(1,N-6),16),sumw=0,pr=info.map(function(x){return new Float64Array(x.np)}),k2;
+  idx=info.map(function(){return 0});
+  for(var c3=0;c3<total;c3++){
+    var wt=Math.exp(-(costs[c3]-best)/(2*vr));sumw+=wt;
+    for(k2=0;k2<info.length;k2++)for(var i2=0;i2<info[k2].np;i2++)if((info[k2].ms[idx[k2]]>>i2)&1)pr[k2][i2]+=wt;
+    for(var z2=0;z2<idx.length;z2++){idx[z2]++;if(idx[z2]<info[z2].opts.length)break;idx[z2]=0}
+  }
+  dropSug();var list=[],unc=[];
+  info.forEach(function(x,q){for(var i=0;i<x.np;i++){
+    if(x.fb[i]>=0)continue;
+    var bit=(x.ms[bi[q]]>>i)&1,pe=pr[q][i]/sumw,cc=bit?pe:1-pe,lab='row '+(x.ri+1)+' pair '+(i+1)+' ('+x.r.t[i]+'\u2192'+x.r.t[i+1]+')',key=x.ri+'_'+i,sg=x.r.t[i]+' '+x.r.t[i+1];
+    conf[key]={c:cc,sig:sg};
+    if(bit){po[key]={f:'add',sig:sg,sug:true};list.push(lab)}
+    if(cc<0.97)unc.push({c:cc,l:lab});
+  }});
+  unc.sort(function(a,b){return a.c-b.c});
+  var ratio=second/Math.max(best,1e-9);
+  var msg=list.length?'Suggested extra +100 on '+list.join(', ')+'.':'No extra +100 needed.';
+  msg+=unc.length?' Least sure: '+unc.slice(0,4).map(function(u){return u.l+' '+Math.round(u.c*100)+'%'}).join(', ')+' (red dashed chip = under 90%, amber = under 97%).':' Every pair is at least 97% sure.';
+  if(ratio<1.5)msg+=' The next-best option scores almost as well, so double-check the readings.';
+  say(msg);
+}
+// Suggest button: recompute from scratch (clears chips set by hand). liveSuggest: recompute while typing, keeping chips set by hand.
+function suggest(){po={};conf={};runSuggest(false)}
+function liveSuggest(){if(live)runSuggest(true)}
+document.getElementById('sug').onclick=suggest;
+document.getElementById('live').onclick=function(){live=!live;this.textContent='Live: '+(live?'on':'off');if(live)liveSuggest()};
+document.getElementById('wavg').onclick=function(){wavg=!wavg;this.textContent='Average: '+(wavg?'by angle':'equal steps');this.setAttribute('aria-pressed',wavg);this.style.background=wavg?'#ede9fe':'';this.style.borderColor=wavg?'#7c3aed':'';this.style.color=wavg?'#5b21b6':'';if(inp.value.trim())calc()};
 document.getElementById('view').onclick=function(){if(mode=='input')calc();else drawInput()};
+// ===== CALCULATION =====
+// calc(): for each typed row builds the results card (pair results, first-number check, averages) and collects rd[] for draw().
+// Also drops any po/ov override whose numbers changed since it was set.
 function calc(){
   var lines=inp.value.split(/\n/),html='',k=0,conv=[],rd=[];document.getElementById('total').innerHTML='';
   lines.forEach(function(line){
     if(!line.trim())return;
     k++;
+    // Split the row into numbers; invalid or single-number rows get a message instead of results.
     var toks=line.trim().split(/[\s,;]+/).filter(Boolean),nums=toks.map(Number);
     var bad=nums.some(function(n){return isNaN(n)});
     html+='<div class="card row"><div class="lbl">Row '+k+': '+toks.join(', ').replace(/</g,'&lt;')+'</div>';
     if(bad)html+='<div class="out" style="color:#dc2626">Invalid number</div>';
     else if(nums.length<2)html+='<div class="note">Needs at least 2 numbers</div>';
     else{
-      var o=[];
-      for(var i=0;i<nums.length-1;i++){var a=nums[i],b=nums[i+1];o.push(fmt(a<b?a+100-b:a-b))}
-      html+='<div class="out">'+o.join(', ')+'</div>';
-      var v=o.map(Number),adj=v.slice(),f=1;
+      var o=[],pl=[];
+      // Step 1: result per neighbouring pair = a - b, +100 if a < b (automatic), +100 more if an extra +100 was added (po).
+      for(var i=0;i<nums.length-1;i++){
+        var a=nums[i],b=nums[i+1],pk=(k-1)+'_'+i,ps2=toks[i]+' '+toks[i+1],pm=po[pk];
+        if(pm&&pm.sig!==ps2){delete po[pk];pm=null}
+        var hn=(a<b?1:0)+(pm&&pm.f=='add'?1:0);
+        o.push(fmt(a-b+100*hn));pl.push({hn:hn,man:!!pm,sug:!!(pm&&pm.sug),none:!!(pm&&pm.f=='none')});
+      }
+      var mt=pl.map(function(q,i){return q.man?'pair '+(i+1)+(q.none?' (no extra +100, set by you)':(q.sug?' (suggested +100)':' (extra +100)')):''}).filter(Boolean).join(', ');
+      html+='<div class="out">'+o.join(', ')+'</div>'+(mt?'<div class="lbl">Extra +100 on: '+mt+'</div>':'');
+      // Step 2: first-number check. Try x1, x1.5, x3 and keep the one closest to the average of the other results (a manual override in ov wins).
+      // x1.5 / x3 mean the first step was probably measured in 10 / 5 degrees instead of 15 (this is not written in the readings, so it is inferred).
+      // If the runner-up multiplier is within 4 units of the winner it is flagged as a close call.
+      var v=o.map(Number),adj=v.slice(),f=1,fa=1,ok=null,cl2=false,alt=1;
       if(v.length>1){
         var m=v.slice(1).reduce(function(x,y){return x+y},0)/(v.length-1),best=Math.abs(v[0]-m);
         [1.5,3].forEach(function(c){var d=Math.abs(v[0]*c-m);if(d<best-1e-9){best=d;f=c}});
+        var dl=[[1,Math.abs(v[0]-m)],[1.5,Math.abs(v[0]*1.5-m)],[3,Math.abs(v[0]*3-m)]].sort(function(a,b){return a[1]-b[1]});cl2=dl[1][1]-dl[0][1]<4;alt=dl[1][0];
+        fa=f;ok=ov[k-1];if(ok&&ok.sig!==line.trim()){delete ov[k-1];ok=null}if(ok)f=ok.f;
         adj[0]=v[0]*f;
       }
-      var avg=adj.reduce(function(x,y){return x+y},0)/adj.length;
-      var c=avg*FACTOR;conv.push(c);rd[k-1]={v:o,c:c,f:f};
-      html+='<div class="lbl" style="margin-top:8px">First number '+fmt(v[0])+(f==1?' kept as is':' × '+(f==1.5?'3/2':'3')+' = '+fmt(adj[0]))+'</div>'
+      // Steps 3-4: row average with the adjusted first number, then x FACTOR = the pitch value under the column.
+      // Equal-steps mean (original method).
+      var avgE=adj.reduce(function(x,y){return x+y},0)/adj.length;
+      // Angle-weighted mean: first step spans 15/f degrees = 3/f five-degree units, every other step 3 units.
+      // Value = 3 x (sum of raw results) / U = total rise / total angle, in mm per 15 degrees.
+      var U=3*(v.length-1)+3/f,avgW=3*v.reduce(function(x,y){return x+y},0)/U;
+      var avg=wavg?avgW:avgE,avgO=wavg?avgE:avgW;
+      var c=avg*FACTOR;conv.push(c);rd[k-1]={v:o,c:c,f:f,close:cl2&&!ok,alt:alt,man:!!ok,n:v.length,a0:adj[0],sig:line.trim(),pl:pl};
+      html+='<div class="lbl" style="margin-top:8px">First number '+fmt(v[0])+(f==1?' kept as is (15° step)':' × '+(f==1.5?'3/2':'3')+' = '+fmt(adj[0])+' (probably a '+(f==1.5?'10':'5')+'° first step)')+(ok?' (set manually; automatic was ×'+fa+')':'')+(cl2&&!ok?' Close call: ×'+alt+' is almost as good, so check it.':'')+'</div>'
         +'<div class="lbl">Adjusted row: '+adj.map(fmt).join(', ')+'</div>'
-        +'<div class="lbl" style="margin-top:6px">Average</div><div class="out" style="color:var(--accent)">'+fmt(avg)+'</div>'
+        +'<div class="lbl" style="margin-top:6px">Average ('+(wavg?'by angle: 3 × '+fmt(v.reduce(function(x,y){return x+y},0))+' / '+fmt(U)+' units of 5°':'equal steps')+')</div><div class="out" style="color:var(--accent)">'+fmt4(avg)+'</div>'
+        +(Math.abs(avgO-avg)>1e-9?'<div class="lbl">Other method ('+(wavg?'equal steps':'by angle')+'): '+fmt4(avgO)+' → × 24/25.4 = '+fmt4(avgO*FACTOR)+'</div>':'')
         +'<div class="lbl" style="margin-top:6px">Average × 24/25.4</div><div class="out">'+fmt4(c)+'</div>';
     }
     html+='</div>';
   });
+  // Overall average of all converted row values (shown as a card here and as the oval on the figure).
   if(conv.length){
     var tot=conv.reduce(function(x,y){return x+y},0)/conv.length;
-    html+='<div class="card" style="border-left:4px solid var(--accent)"><div class="lbl">Overall average of (row average × 24/25.4), '+conv.length+' row'+(conv.length>1?'s':'')+'</div><div class="out" style="color:var(--accent);font-size:1.4rem">'+fmt4(tot)+'</div></div>';
+    html+='<div class="card" style="border-left:4px solid var(--accent)"><div class="lbl">Overall average of (row average × 24/25.4), '+(wavg?'rows averaged by angle, ':'rows averaged with equal steps, ')+conv.length+' row'+(conv.length>1?'s':'')+'</div><div class="out" style="color:var(--accent);font-size:1.4rem">'+fmt4(tot)+'</div></div>';
   }
   res.innerHTML=html||'<p class="note">Enter some numbers first.</p>';
+  // Hand everything to draw() so the figure shows the same numbers as the list.
   draw(rd,conv.length?conv.reduce(function(x,y){return x+y},0)/conv.length:null);
 }
+// Calculate and Clear buttons. Clear also resets overrides and the Suggest note.
 document.getElementById('go').onclick=calc;
-document.getElementById('clr').onclick=function(){inp.value='';res.innerHTML='';document.getElementById('total').innerHTML='';drawInput();inp.focus()};
+// UNDO CLEAR: Clear first saves a copy of the text, +100 overrides, multiplier overrides, note and view in undoState; the Undo clear button restores it.
+// The button is hidden as soon as the user types again, so new input is never overwritten by accident.
+var undoState=null;
+function showUndo(on){document.getElementById('undorow').style.display=on?'flex':'none'}
+document.getElementById('undo').onclick=function(){
+  if(!undoState)return;
+  var u=undoState;undoState=null;showUndo(false);
+  inp.value=u.v;po=u.po;ov=u.ov;conf=u.conf||{};sugMsg=u.msg;
+  if(u.mode=='results')calc();else drawInput();
+};
+document.getElementById('clr').onclick=function(){
+  if(inp.value.trim()){undoState={v:inp.value,po:JSON.parse(JSON.stringify(po)),ov:JSON.parse(JSON.stringify(ov)),conf:JSON.parse(JSON.stringify(conf)),msg:sugMsg,mode:mode};showUndo(true)}
+  ov={};po={};conf={};sugMsg='';inp.value='';res.innerHTML='';document.getElementById('total').innerHTML='';drawInput();inp.focus()};
 </script>
 </body>
 </html>
